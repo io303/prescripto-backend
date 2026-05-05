@@ -1,4 +1,6 @@
-import nodemailer from 'nodemailer'
+import { Resend } from 'resend'
+
+const resend = new Resend(process.env.RESEND_API_KEY)
 
 const otpStore = {}
 
@@ -11,21 +13,20 @@ export const saveOTP = (key, value) => {
 export const verifyOTPCode = (key, value) => {
   const record = otpStore[key]
   if (!record) return { valid: false, message: 'OTP not found. Please request again.' }
-  if (Date.now() > record.expiresAt) { delete otpStore[key]; return { valid: false, message: 'OTP expired. Please request again.' } }
+  if (Date.now() > record.expiresAt) {
+    delete otpStore[key]
+    return { valid: false, message: 'OTP expired. Please request again.' }
+  }
   if (record.otp !== value) return { valid: false, message: 'Invalid OTP.' }
   delete otpStore[key]
   return { valid: true }
 }
 
 export const sendOTPEmail = async (email, otp, name = 'User', type = 'verify') => {
-  const transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
-  })
-
   const isReset = type === 'reset'
-  const mailOptions = {
-    from: `"Prescripto" <${process.env.EMAIL_USER}>`,
+
+  await resend.emails.send({
+    from: 'Prescripto <onboarding@resend.dev>',
     to: email,
     subject: isReset ? 'Prescripto - Password Reset OTP' : 'Prescripto - Email Verification OTP',
     html: `
@@ -48,6 +49,5 @@ export const sendOTPEmail = async (email, otp, name = 'User', type = 'verify') =
         <p style="color:#9ca3af;font-size:12px;text-align:center;">If you did not request this, ignore this email.</p>
       </div>
     `,
-  }
-  await transporter.sendMail(mailOptions)
+  })
 }

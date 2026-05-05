@@ -21,8 +21,25 @@ connectDB()
 connectCloudinary()
 initSocket(server)
 
+// CORS — allow frontend URLs
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:3000',
+  process.env.FRONTEND_URL, // set this on Render
+].filter(Boolean)
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true)
+    } else {
+      callback(new Error('Not allowed by CORS'))
+    }
+  },
+  credentials: true,
+}))
+
 app.use(express.json())
-app.use(cors())
 
 app.use('/api/user', userRouter)
 app.use('/api/admin', adminRouter)
@@ -32,7 +49,7 @@ app.use('/api/report', reportRouter)
 app.use('/api/chat', chatRouter)
 app.use('/api/ai', aiRouter)
 
-app.get('/', (req, res) => res.send('Prescripto API is running'))
+app.get('/', (req, res) => res.send('Prescripto API is running ✅'))
 
 app.use((err, req, res, next) => {
   console.error(err.stack)
