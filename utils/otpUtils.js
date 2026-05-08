@@ -1,6 +1,4 @@
-import { Resend } from 'resend'
-
-const resend = new Resend(process.env.RESEND_API_KEY)
+import nodemailer from 'nodemailer'
 
 const otpStore = {}
 
@@ -25,8 +23,18 @@ export const verifyOTPCode = (key, value) => {
 export const sendOTPEmail = async (email, otp, name = 'User', type = 'verify') => {
   const isReset = type === 'reset'
 
-  await resend.emails.send({
-    from: 'Prescripto <onboarding@resend.dev>',
+  // Using Brevo SMTP (free - 300 emails/day, works from any server)
+  const transporter = nodemailer.createTransport({
+    host: 'smtp-relay.brevo.com',
+    port: 587,
+    auth: {
+      user: process.env.BREVO_EMAIL,
+      pass: process.env.BREVO_SMTP_KEY,
+    },
+  })
+
+  await transporter.sendMail({
+    from: `"Prescripto" <${process.env.BREVO_EMAIL}>`,
     to: email,
     subject: isReset ? 'Prescripto - Password Reset OTP' : 'Prescripto - Email Verification OTP',
     html: `
@@ -38,7 +46,7 @@ export const sendOTPEmail = async (email, otp, name = 'User', type = 'verify') =
         </div>
         <h3 style="color:#1f2937;">${isReset ? 'Reset Your Password' : 'Verify Your Email'}</h3>
         <p style="color:#6b7280;">Hello <strong>${name}</strong>,</p>
-        <p style="color:#6b7280;">${isReset ? 'Use this OTP to reset your password.' : 'Use this OTP to verify your email.'}</p>
+        <p style="color:#6b7280;">${isReset ? 'Use this OTP to reset your password.' : 'Use this OTP to verify your email and complete registration.'}</p>
         <div style="text-align:center;margin:30px 0;">
           <span style="font-size:42px;font-weight:bold;letter-spacing:12px;color:#3B82F6;background:#EFF6FF;padding:16px 32px;border-radius:12px;display:inline-block;">
             ${otp}
