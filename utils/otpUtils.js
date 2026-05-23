@@ -23,17 +23,17 @@ export const verifyOTPCode = (key, value) => {
 export const sendOTPEmail = async (email, otp, name = 'User', type = 'verify') => {
   const isReset = type === 'reset'
 
-  // Using Brevo SMTP (free - 300 emails/day, works from any server)
   const transporter = nodemailer.createTransport({
     host: 'smtp-relay.brevo.com',
     port: 587,
+    secure: false,
     auth: {
       user: process.env.BREVO_EMAIL,
       pass: process.env.BREVO_SMTP_KEY,
     },
   })
 
-  await transporter.sendMail({
+  const info = await transporter.sendMail({
     from: `"Prescripto" <${process.env.BREVO_EMAIL}>`,
     to: email,
     subject: isReset ? 'Prescripto - Password Reset OTP' : 'Prescripto - Email Verification OTP',
@@ -44,8 +44,7 @@ export const sendOTPEmail = async (email, otp, name = 'User', type = 'verify') =
             <h2 style="color:white;margin:0;">Prescripto</h2>
           </div>
         </div>
-        <h3 style="color:#1f2937;">${isReset ? 'Reset Your Password' : 'Verify Your Email'}</h3>
-        <p style="color:#6b7280;">Hello <strong>${name}</strong>,</p>
+        <h3 style="color:#1f2937;">Hello ${name},</h3>
         <p style="color:#6b7280;">${isReset ? 'Use this OTP to reset your password.' : 'Use this OTP to verify your email and complete registration.'}</p>
         <div style="text-align:center;margin:30px 0;">
           <span style="font-size:42px;font-weight:bold;letter-spacing:12px;color:#3B82F6;background:#EFF6FF;padding:16px 32px;border-radius:12px;display:inline-block;">
@@ -58,4 +57,7 @@ export const sendOTPEmail = async (email, otp, name = 'User', type = 'verify') =
       </div>
     `,
   })
+
+  console.log('Email sent:', info.messageId)
+  return info
 }
