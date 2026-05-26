@@ -12,6 +12,7 @@ import appointmentRouter from './routes/appointmentRoute.js'
 import reportRouter from './routes/reportRoute.js'
 import chatRouter from './routes/chatRoute.js'
 import aiRouter from './routes/aiRoute.js'
+import contactRouter from './routes/contactRoute.js'
 
 const app = express()
 const server = http.createServer(app)
@@ -21,24 +22,7 @@ connectDB()
 connectCloudinary()
 initSocket(server)
 
-// CORS — allow frontend URLs
-const allowedOrigins = [
-  'http://localhost:5173',
-  'http://localhost:3000',
-  process.env.FRONTEND_URL, // set this on Render
-].filter(Boolean)
-
-app.use(cors({
-  origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
-      callback(null, true)
-    } else {
-      callback(new Error('Not allowed by CORS'))
-    }
-  },
-  credentials: true,
-}))
-
+app.use(cors())
 app.use(express.json())
 
 app.use('/api/user', userRouter)
@@ -48,6 +32,7 @@ app.use('/api/appointment', appointmentRouter)
 app.use('/api/report', reportRouter)
 app.use('/api/chat', chatRouter)
 app.use('/api/ai', aiRouter)
+app.use('/api/contact', contactRouter)
 
 app.get('/', (req, res) => res.send('Prescripto API is running ✅'))
 

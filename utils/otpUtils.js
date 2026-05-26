@@ -1,4 +1,4 @@
-import nodemailer from 'nodemailer'
+import { Resend } from 'resend'
 
 const otpStore = {}
 
@@ -22,20 +22,11 @@ export const verifyOTPCode = (key, value) => {
 
 export const sendOTPEmail = async (email, otp, name = 'User', type = 'verify') => {
   const isReset = type === 'reset'
+  const resend = new Resend(process.env.RESEND_API_KEY)
 
-  const transporter = nodemailer.createTransport({
-    host: 'smtp-relay.brevo.com',
-    port: 587,
-    secure: false,
-    auth: {
-      user: process.env.BREVO_EMAIL,
-      pass: process.env.BREVO_SMTP_KEY,
-    },
-  })
-
-  const info = await transporter.sendMail({
-    from: `"Prescripto" <${process.env.BREVO_EMAIL}>`,
-    to: email,
+  const { data, error } = await resend.emails.send({
+    from: 'Prescripto <onboarding@resend.dev>',
+    to: [email],
     subject: isReset ? 'Prescripto - Password Reset OTP' : 'Prescripto - Email Verification OTP',
     html: `
       <div style="font-family:Arial,sans-serif;max-width:500px;margin:auto;padding:30px;border:1px solid #e5e7eb;border-radius:12px;">
@@ -45,7 +36,7 @@ export const sendOTPEmail = async (email, otp, name = 'User', type = 'verify') =
           </div>
         </div>
         <h3 style="color:#1f2937;">Hello ${name},</h3>
-        <p style="color:#6b7280;">${isReset ? 'Use this OTP to reset your password.' : 'Use this OTP to verify your email and complete registration.'}</p>
+        <p style="color:#6b7280;">${isReset ? 'Use this OTP to reset your password.' : 'Use this OTP to verify your email.'}</p>
         <div style="text-align:center;margin:30px 0;">
           <span style="font-size:42px;font-weight:bold;letter-spacing:12px;color:#3B82F6;background:#EFF6FF;padding:16px 32px;border-radius:12px;display:inline-block;">
             ${otp}
@@ -58,6 +49,11 @@ export const sendOTPEmail = async (email, otp, name = 'User', type = 'verify') =
     `,
   })
 
-  console.log('Email sent:', info.messageId)
-  return info
+  if (error) {
+    console.error('Resend error:', error)
+    throw new Error(error.message)
+  }
+
+  console.log('OTP email sent! ID:', data.id)
+  return data
 }
